@@ -1,59 +1,69 @@
+<!-- ndx-ste-mode: description -->
 # Safe Shutdown and Idle Probes
 
-An HTTP proxy alone cannot tell whether a background worker is still processing a job after the browser disconnects. Sleepi is **fail-safe by design**: if any signal is missing, stale, failed, or ambiguous, it keeps the service awake.
+An HTTP relay alone cannot detect background work after a browser disconnects.
+Sleepi is fail-safe: if any signal is missing, stale, or failed, the service stays awake.
 
-## Choosing Your First Service
+<!-- ndx-ste-mode: procedure -->
+## Choose a First Service
 
-Start with a **noncritical, interactively used tool** (such as a document converter with a visible queue). Keep automatic sleep disabled while testing:
-- Inventory every route, scheduled job, background worker, and client.
-- If an unattended caller cannot tolerate the 503 wake page, or a scheduled job must run while asleep, **do not enable automatic sleep**.
-- Your `stop` helper must prevent new producers from submitting work while atomically checking for pending work and shutting down.
+1. Start with a noncritical interactive tool, such as a document converter.
+2. Disable automatic shutdown during initial tests.
+3. Inventory every route, scheduled job, worker, and client.
+4. If an unattended caller cannot tolerate the 503 wake page, keep the service awake.
+5. Make sure your `stop` script blocks new work before shutdown begins.
 
-## Idle Probe Formats
+<!-- ndx-ste-mode: description -->
+## Idle Probe Structure
 
 ### 1. Direct `idle_seconds` Probe
 
-A command (`stdout`) or HTTP GET (`2xx` body) returning:
+A command (`stdout`) or HTTP GET (`2xx` body) prints JSON.
 
 ```json
 {"idle_seconds": 1200}
 ```
 
-- `0` means work is happening right now.
-- `>= idle.after_seconds` means the service is eligible for shutdown.
-- A failed, timed-out, malformed, or duplicate-key JSON response **keeps the service awake**.
+- `0` means work is in progress now.
+- A value at or above `idle.after_seconds` marks the service eligible for shutdown.
+- A failed, timed-out, malformed, or duplicate-key JSON response keeps the service awake.
 
 ### 2. Cached Activity File (`sleepi.activity`)
 
-For apps that write a periodic status file (atomically replaced at least once per second), use the built-in freshness-enforcing reader:
+For apps that replace a status file atomically once per second, use `sleepi.activity`.
 
 ```json
 ["/opt/sleepi/bin/python", "-m", "sleepi.activity", "--max-age", "5", "/path/to/activity.json"]
 ```
 
-Expected file format:
+Expected file structure:
 
 ```json
 {"observed_at": 1700000000, "queued": 1, "workers": 0, "transfers": 0, "idle_seconds": 90}
 ```
 
-`observed_at` must be the oldest source's Unix timestamp in whole seconds. Expired, future, missing, or malformed files fail the probe and keep the service running.
+`observed_at` must be the oldest source Unix timestamp in whole seconds.
+Expired, future, missing, or malformed files fail the probe and keep the service awake.
 
-## Two-Stage Confirmation & In-Flight Request Veto
+## Two-Stage Confirmation and Request Veto
 
-Sleepi never stops a service on a single idle reading:
+Sleepi never stops a service on one idle reading:
+
 1. **Candidate poll:** An idle poll meets `idle.after_seconds` and `wake.min_awake_seconds` has elapsed.
-2. **Fresh re-poll:** Sleepi runs a second probe right before committing to stop.
-3. **HTTP veto:** With `idle.veto_inflight_requests: true` (the default), any active upload, response, or pending WebSocket handshake—including one that occurred during the confirmation window—defers shutdown.
+2. **Fresh re-poll:** Sleepi runs a second probe right before stopping.
+3. **HTTP veto:** With `idle.veto_inflight_requests: true`, active HTTP transfers or pending WebSocket handshakes defer stop.
 
-## Previewing Decisions with `sleepi --check`
+<!-- ndx-ste-mode: procedure -->
+## Preview Decisions with `sleepi --check`
 
-Test your probes safely during active work and quiet periods without touching listeners or saved state:
+Run `sleepi --check` during active work and quiet periods without touching listeners or saved state.
 
 ```sh
 sleepi --check
 ```
 
-- When the daemon is running for the same user/config, `sleepi --check` reads the daemon's latest poll over a private Unix socket (`observation_source: "live"`).
-- Otherwise, it runs read-only probes (`observation_source: "offline"`) and marks runtime-only fields (like remaining wake hold) as `"unknown"`.
-- A healthy busy service exits `0`. A configuration or probe error exits `1`.
+<!-- ndx-ste-mode: description -->
+- When the daemon runs for the same user, `sleepi --check` reads the daemon socket (`observation_source: "live"`).
+- Otherwise, it runs read-only probes (`observation_source: "offline"`) and marks runtime fields `"unknown"`.
+- A healthy busy service exits `0`.
+- A configuration or probe error exits `1`.

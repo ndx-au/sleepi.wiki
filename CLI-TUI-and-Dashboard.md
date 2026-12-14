@@ -1,42 +1,47 @@
+<!-- ndx-ste-mode: description -->
 # CLI, TUI, and Dashboard
 
-Run all operator commands as the **daemon user** with the same `--config` (and `XDG_RUNTIME_DIR` if applicable).
+Run all operator commands as the daemon user with the same `--config` and `XDG_RUNTIME_DIR`.
 
 ## Command Reference
 
 | Command | Behavior |
 | --- | --- |
-| `sleepi` | Start the foreground daemon, bind configured front doors, and reconcile `on_boot` policies |
-| `sleepi status` | Read daemon snapshots as JSON (safe for monitoring; never probes upstreams or providers) |
-| `sleepi --check` | Preview shutdown decisions (`live` from daemon socket when running, `offline` probes otherwise) |
-| `sleepi wake <SERVICE>` | Request startup; concurrent requests join the same attempt |
-| `sleepi cancel <SERVICE>` | Cancel a pending Resource Cop capacity wait (leaves an already-started service running) |
-| `sleepi tui` | Open the interactive terminal overview |
-| `sleepi dashboard [--listen HOST:PORT]` | Serve the browser overview (defaults to `127.0.0.1:8765`) |
+| `sleepi` | Start the foreground daemon, bind listeners, and apply `on_boot` rules. |
+| `sleepi status` | Print daemon snapshots as JSON without probing upstreams. |
+| `sleepi --check` | Preview shutdown decisions (`live` from socket or `offline` probes). |
+| `sleepi wake <SERVICE>` | Request startup. Repeated requests join the same attempt. |
+| `sleepi cancel <SERVICE>` | Cancel a pending capacity wait without stopping a started service. |
+| `sleepi tui` | Open the interactive terminal overview. |
+| `sleepi dashboard [--listen HOST:PORT]` | Serve the browser overview (default `127.0.0.1:8765`). |
 
-Global options:
-- `--config PATH` — Config file path (defaults to `~/.sleepi/config.json`)
-- `--state-dir PATH` — Persistent state directory (daemon mode only; defaults to `<CONFIG>.state`)
+Global flags:
+
+- `--config PATH`: Configuration file path (default `~/.sleepi/config.json`).
+- `--state-dir PATH`: Persistent state directory for daemon mode (default `<CONFIG>.state`).
 
 ## Terminal UI (`sleepi tui`)
 
-`sleepi tui` works cleanly over SSH and shows every managed service, its current state, the reason for its sleep/wake decision, and remaining keep-awake time.
+`sleepi tui` runs cleanly over SSH.
+It shows each service, its state, its decision reason, and its remaining hold time.
 
 - Opening or refreshing the TUI never wakes or probes applications.
-- Select a sleeping service to request a wake (`c` cancels a pending capacity wait; `q` quits).
-- For a system-wide install, use `sleepi-system tui` (see [Systemd and Operations](Systemd-and-Operations)).
+- Select a sleeping service to wake it (`c` cancels a pending wait, `q` quits).
+- For system installs, run `sleepi-system tui`.
 
+<!-- ndx-ste-mode: procedure -->
 ## Browser Dashboard (`sleepi dashboard`)
 
-`sleepi dashboard` runs as a separate process and binds to `127.0.0.1:8765` by default.
+`sleepi dashboard` binds to `127.0.0.1:8765` by default.
 
-To view it from a desktop browser when Sleepi runs on a remote host, forward the port over SSH:
+1. Forward port `8765` over SSH from a desktop host.
 
 ```sh
 ssh -N -L 8765:127.0.0.1:8765 operator@daemon-host
 ```
 
-Then open `http://127.0.0.1:8765/`.
+2. Open `http://127.0.0.1:8765/` in a browser.
 
 > [!WARNING]
-> The dashboard has no built-in login and checks the browser `Host` header against its listener address. Keep it bound to `127.0.0.1:8765` behind SSH forwarding, or restrict network access if using `--listen`.
+> `sleepi dashboard` has no login and checks the browser `Host` header against its listener.
+> Keep it on `127.0.0.1:8765` behind SSH forwarding, or restrict access when using `--listen`.
