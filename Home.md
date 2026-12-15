@@ -2,74 +2,35 @@
 # Sleepi Manual
 
 **Sleepi** is a Python (3.11+) HTTP sleep relay and lifecycle manager.
-It lets occasionally used services sleep between visits.
-Visitors use the same URL whether the service is awake or asleep.
+It lets occasionally used services sleep between visits while keeping the same URL available.
 When the service is awake, Sleepi forwards HTTP traffic to it.
-When the service is asleep, Sleepi serves a 503 wake page.
-On that page, a visitor can click **Wake service** and choose a hold duration.
+When the service is asleep, Sleepi serves a 503 wake page with a **Wake service** button.
 
-Applications can run as standalone processes or as an owned Docker Compose group.
-Sleepi works without Docker, [Resource Cop](https://github.com/ndx-au/resource-cop), or an external reverse relay.
+Sleepi works standalone without Docker, [Resource Cop](https://github.com/ndx-au/resource-cop/wiki), or an external reverse relay.
 
-> [!NOTE]
-> Debian (CPython 3.13.5, ext4, systemd, same-boot and new-boot restarts) passed qualification.
-> Live macOS, FreeBSD, WSL 2, and production workload trials remain open.
-> See [Platform Support and Status](Platform-Support-and-Status) for details.
+## Released Version and Tested Platforms
 
----
+The latest coordinated prerelease is **`v0.1.0-alpha.3`** (published `2026-12-15`).
 
-## How a Request Flows
-
-```mermaid
-flowchart TD
-    Visitor["Visitor / Browser"] -->|"HTTP request to listen URL"| Proxy["Sleepi Listener"]
-    Proxy -->|"Service Ready"| Upstream["Application Upstream"]
-    Proxy -->|"Service Asleep"| WakePage["503 Wake Page (POST /.sleepi/wake)"]
-    WakePage -->|"User clicks Wake"| Start["Optional Capacity Check -> start.argv -> ready.probe"]
-    Start -->|"Ready"| Upstream
-    Idle["Periodic Idle Poll + In-Flight Request Veto"] -->|"Idle >= after_seconds & min_awake elapsed"| Stop["Fresh Re-Poll -> stop.argv -> absent_probe"]
-```
-
----
-
-<!-- ndx-ste-mode: procedure -->
-## Quick Start
-
-1. Install Sleepi for the current user.
-
-```sh
-./scripts/install-user.sh
-```
-
-2. Start the foreground daemon.
-
-```sh
-~/.local/bin/sleepi
-```
-
-3. Wake the bundled `test` service from a second terminal.
-
-```sh
-sleepi status
-sleepi wake test
-sleepi status
-```
-
-<!-- ndx-ste-mode: description -->
-Open `http://127.0.0.1:18766/` in a browser to see the wake page before waking.
-The page shows `sleepi-test-upstream` after the service wakes.
-
----
+| Target | Build Artifact | Status | Notes |
+| --- | --- | --- | --- |
+| **Debian 13 (glibc)** | `sleepi-0.1.0-py3-none-any.whl` | Qualified | CPython 3.13.5, ext4, systemd, same-boot and new-boot `on_boot` passed. |
+| **WSL 2 (Linux)** | `sleepi-0.1.0-py3-none-any.whl` | Alpha prerelease | Supported via NDU user units. Live qualification open (`#48`). |
+| **macOS 15** | `sleepi-0.1.0-py3-none-any.whl` | Alpha prerelease | LaunchAgent supported. Live qualification open (`#46`). |
+| **FreeBSD** | Python wheel | Not live-qualified | Boot identity implemented (`#47`). |
+| **Native Windows** | — | Unsupported | Refused by installer before writing files. |
 
 ## Manual Contents
 
-The manual contains these pages:
-
-- [Installation and Quick Start](Installation-and-Quick-Start): User installer, wheel install, `~/.sleepi/` layout, and the `test` service.
-- [Configuring Services](Configuring-Services): `config.json` fields, probes, `on_boot` rules, URL paths, and restart recovery.
+- [Installation](Installation): Standalone installer and NDU suite (`ndx-dev-utils`), deferred setup, `--no-services`, and `-rm`.
+- [Quick Start](Quick-Start): Missing-configuration error, safe minimal example, and bundled `test` service.
+- [Configuration](Configuration): `config.json` fields, `on_boot` rules, transfer veto, and restart recovery.
+- [CLI](CLI): `sleepi`, `status`, `--check`, `wake`, `cancel`, exit codes, and cancellation limits.
+- [TUI and Dashboard](TUI-and-Dashboard): `sleepi tui`, `sleepi dashboard`, and SSH port forwarding.
+- [Integration](Integration): [Resource Cop](https://github.com/ndx-au/resource-cop/wiki) `startup_lease` v1, Ops Man limits, and proposed `mesh` work.
+- [Troubleshooting](Troubleshooting): Missing configuration, failed probes, rollback, and open issues (`#22`–`#26`, `#46`–`#49`, `#59`, `#60`, `#66`).
+- [Agent Guide](Agent-Guide): Safe onboarding checklist and `sleepi --check` / `sleepi status` JSON contracts.
 - [Docker Compose Services](Docker-Compose-Services): Owned Compose groups and shared dependencies.
-- [Safe Shutdown and Idle Probes](Safe-Shutdown-and-Idle-Probes): Service selection, probes, request veto, and `sleepi --check`.
-- [CLI, TUI, and Dashboard](CLI-TUI-and-Dashboard): Operator commands (`status`, `wake`, `cancel`, `--check`, `tui`, `dashboard`).
-- [Systemd and Operations](Systemd-and-Operations): System deployment (`/etc/sleepi/config.json`, `sleepi.service`, `sleepi-system`) and rollback.
-- [Resource Cop Startup Admission](Resource-Cop-Startup-Admission): Optional `startup_lease v1` coordination on Linux.
-- [Platform Support and Status](Platform-Support-and-Status): Qualified Debian environment, boot identity sources, and open gates.
+- [Safe Shutdown and Idle Probes](Safe-Shutdown-and-Idle-Probes): Probe structure, request veto, and `sleepi --check`.
+- [Systemd and Operations](Systemd-and-Operations): System deployment (`/etc/sleepi/config.json`) and rollback.
+- [Resource Cop Startup Admission](Resource-Cop-Startup-Admission): Optional `startup_lease` v1 details.
