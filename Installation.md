@@ -1,4 +1,7 @@
 <!-- ndx-ste-mode: description -->
+
+> **Legacy documentation.** Standalone development has ended. This page documents the legacy release. Development continues privately in NDU pending beta. Please do not file new work here.
+
 # Installation
 
 Sleepi needs **Python 3.11 or newer** (`python3 -m venv`, such as `python3-venv` on Debian).

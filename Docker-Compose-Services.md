@@ -1,4 +1,7 @@
 <!-- ndx-ste-mode: description -->
+
+> **Legacy documentation.** Standalone development has ended. This page documents the legacy release. Development continues privately in NDU pending beta. Please do not file new work here.
+
 # Docker Compose Services
 
 Sleepi can manage a single Docker Compose service or an owned group of Compose services.

@@ -1,4 +1,7 @@
 <!-- ndx-ste-mode: description -->
+
+> **Legacy documentation.** Standalone development has ended. This page documents the legacy release. Development continues privately in NDU pending beta. Please do not file new work here.
+
 # Resource Cop Startup Admission
 
 On Linux, Sleepi can coordinate cold starts with a [Resource Cop](https://github.com/ndx-au/resource-cop) `startup_lease` v1 provider.

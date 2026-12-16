@@ -1,4 +1,7 @@
 <!-- ndx-ste-mode: procedure -->
+
+> **Legacy documentation.** Standalone development has ended. This page documents the legacy release. Development continues privately in NDU pending beta. Please do not file new work here.
+
 # Quick Start
 
 1. Run `sleepi --check` without a configuration file to see the missing-configuration path.
